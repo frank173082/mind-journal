@@ -787,6 +787,13 @@
     b.addEventListener("click", function(){ switchTab(b.getAttribute("data-tab")); });
   });
 
+  /* ---------- 离线支持 ---------- */
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("./sw.js").catch(function(){});
+    });
+  }
+
   /* ---------- 启动 ---------- */
   load();
   renderLog();
