@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="心情记事">
+<meta name="theme-color" content="#0e1116">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>心情记事</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#161b22; --line:#232a35; --text:#e6e8eb;
+    --muted:#8b93a1; --accent:#4f8cff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:16px; line-height:1.6;
+    padding-bottom:calc(72px + env(safe-area-inset-bottom));
+  }
+  header{
+    position:sticky; top:0; z-index:10; background:rgba(14,17,22,.92);
+    backdrop-filter:blur(12px); border-bottom:1px solid #232a35;
+    padding:14px 18px; display:flex; align-items:baseline; justify-content:space-between;
+  }
+  header h1{font-size:17px; margin:0; font-weight:600; letter-spacing:.5px}
+  header .count{font-size:12px; color:#8b93a1}
+  main{padding:18px 16px 8px; max-width:640px; margin:0 auto}
+  section{display:none}
+  section.on{display:block}
+  h2{font-size:15px; font-weight:600; margin:22px 0 10px}
+  h2:first-child{margin-top:0}
+  .hint{font-size:12px; color:#8b93a1; margin:-4px 0 12px}
+
+  .group{margin-bottom:16px}
+  .group-head{display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap}
+  .dot{width:7px; height:7px; border-radius:50%; flex:none}
+  .group-label{font-size:13px; font-weight:600}
+  .group-hint{font-size:11px; color:#8b93a1}
+  .chips{display:flex; flex-wrap:wrap; gap:7px}
+  .chip{
+    border:1px solid #232a35; background:#161b22; color:#e6e8eb;
+    padding:7px 13px; border-radius:999px; font-size:13px; cursor:pointer;
+    font-family:inherit; transition:transform .08s;
+  }
+  .chip:active{transform:scale(.95)}
+  .chip.sel{color:#fff; border-color:transparent; font-weight:500}
+
+  input[type=text], textarea{
+    width:100%; background:#161b22; border:1px solid #232a35; color:#e6e8eb;
+    border-radius:12px; padding:12px 14px; font-size:16px; font-family:inherit;
+    resize:vertical; outline:none;
+  }
+  input[type=text]:focus, textarea:focus{border-color:#4f8cff}
+  textarea{min-height:76px}
+  .field{margin-bottom:14px}
+  .field label{display:block; font-size:13px; color:#8b93a1; margin-bottom:7px}
+
+  button.primary{
+    width:100%; background:#4f8cff; color:#fff; border:none; border-radius:12px;
+    padding:15px; font-size:16px; font-weight:600; font-family:inherit; cursor:pointer;
+  }
+  button.primary:disabled{opacity:.35}
+  button.ghost{
+    background:transparent; color:#8b93a1; border:1px solid #232a35;
+    border-radius:12px; padding:12px 16px; font-size:14px; font-family:inherit; cursor:pointer;
+  }
+  .row{display:flex; gap:10px}
+  .inline{display:flex; gap:8px}
+  .inline input{flex:1}
+
+  .follow{
+    background:linear-gradient(180deg,#1a2230,#161b22);
+    border:1px solid #2a3446; border-radius:16px; padding:16px; margin-top:16px;
+  }
+  .follow .q{font-size:15px; font-weight:500; margin-bottom:12px; line-height:1.55}
+  .follow .q::before{content:"追问"; display:block; font-size:11px; color:#4f8cff;
+    letter-spacing:2px; margin-bottom:6px; font-weight:600}
+
+  .stats{display:flex; gap:10px; margin-bottom:18px}
+  .stat{flex:1; background:#161b22; border:1px solid #232a35; border-radius:12px; padding:12px; min-width:0}
+  .stat b{display:block; font-size:20px; font-weight:600}
+  .stat span{font-size:11px; color:#8b93a1}
+
+  .bars{display:flex; align-items:flex-end; gap:4px; height:64px; margin-bottom:6px}
+  .bar{flex:1; background:#4f8cff; border-radius:3px 3px 0 0; min-height:2px; opacity:.75}
+  .bars-axis{display:flex; justify-content:space-between; font-size:10px; color:#8b93a1}
+
+  .entry{background:#161b22; border:1px solid #232a35; border-radius:14px; padding:14px; margin-bottom:10px}
+  .entry .top{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+  .entry time{font-size:11px; color:#8b93a1; flex:none}
+  .entry .words{display:flex; flex-wrap:wrap; gap:5px}
+  .word{font-size:12px; padding:2px 9px; border-radius:999px; border:1px solid #232a35}
+  .entry .body-txt{font-size:13px; color:#b9c0cc; margin-top:9px; white-space:pre-wrap}
+  .entry .del{background:none; border:none; color:#5a6472; font-size:12px; cursor:pointer; padding:6px 0 0}
+
+  .empty{text-align:center; color:#8b93a1; font-size:13px; padding:50px 0}
+
+  .warn{
+    background:#2a1f18; border:1px solid #5c3b1f; color:#e6b98a;
+    border-radius:12px; padding:12px 14px; font-size:13px; margin-bottom:16px;
+  }
+
+  nav{
+    position:fixed; bottom:0; left:0; right:0; z-index:20;
+    background:rgba(14,17,22,.96); backdrop-filter:blur(12px);
+    border-top:1px solid #232a35;
+    display:flex; padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav button{
+    flex:1; background:none; border:none; color:#8b93a1; font-family:inherit;
+    font-size:12px; padding:12px 0 10px; cursor:pointer; display:flex; flex-direction:column;
+    align-items:center; gap:4px;
+  }
+  nav button .ico{font-size:17px; line-height:1}
+  nav button.on{color:#4f8cff}
+</style>
+</head>
+<body>
+
+<noscript>
+  <div class="warn" style="margin:14px">
+    脚本没有运行。你多半是在预览面板里看这个文件——请把文件下载到电脑上，双击用浏览器打开；
+    手机上请用 Safari / Chrome 直接访问链接。词盘本身已经写死在页面里，但记录功能需要浏览器。
+  </div>
+</noscript>
+
+<header>
+  <h1>心情记事</h1>
+  <span class="count" id="count">0 条</span>
+</header>
+
+<main>
+  <!-- ============ 快记 ============ -->
+  <section id="tab-quick" class="on">
+    <h2>现在什么感觉</h2>
+    <p class="hint">选 1–5 个词。词比分数准。</p>
+
+    <div id="quick-groups">
+
+      <div class="group" data-color="#e05a5a">
+        <div class="group-head">
+          <span class="dot" style="background:#e05a5a"></span>
+          <span class="group-label">能量高 · 不舒服</span>
+          <span class="group-hint">火、急、被冒犯</span>
+        </div>
+        <div class="chips">
+          <button class="chip" type="button" data-w="恼火">恼火</button>
+          <button class="chip" type="button" data-w="委屈">委屈</button>
+          <button class="chip" type="button" data-w="被冒犯">被冒犯</button>
+          <button class="chip" type="button" data-w="嫉妒">嫉妒</button>
+          <button class="chip" type="button" data-w="轻蔑">轻蔑</button>
+          <button class="chip" type="button" data-w="焦躁">焦躁</button>
+          <button class="chip" type="button" data-w="愤怒">愤怒</button>
+          <button class="chip" type="button" data-w="焦虑">焦虑</button>
+          <button class="chip" type="button" data-w="尴尬">尴尬</button>
+          <button class="chip" type="button" data-w="被逼到墙角">被逼到墙角</button>
+          <button class="chip" type="button" data-w="心慌">心慌</button>
+        </div>
+      </div>
+
+      <div class="group" data-color="#f0a63c">
+        <div class="group-head">
+          <span class="dot" style="background:#f0a63c"></span>
+          <span class="group-label">能量高 · 舒服</span>
+          <span class="group-hint">兴、冲、被点燃</span>
+        </div>
+        <div class="chips">
+          <button class="chip" type="button" data-w="兴奋">兴奋</button>
+          <button class="chip" type="button" data-w="跃跃欲试">跃跃欲试</button>
+          <button class="chip" type="button" data-w="得意">得意</button>
+          <button class="chip" type="button" data-w="痛快">痛快</button>
+          <button class="chip" type="button" data-w="被点燃">被点燃</button>
+          <button class="chip" type="button" data-w="雀跃">雀跃</button>
+          <button class="chip" type="button" data-w="自信">自信</button>
+          <button class="chip" type="button" data-w="期待">期待</button>
+          <button class="chip" type="button" data-w="心流">心流</button>
+          <button class="chip" type="button" data-w="想分享">想分享</button>
+        </div>
+      </div>
+
+      <div class="group" data-color="#5a7ae0">
+        <div class="group-head">
+          <span class="dot" style="background:#5a7ae0"></span>
+          <span class="group-label">能量低 · 不舒服</span>
+          <span class="group-hint">沉、空、累</span>
+        </div>
+        <div class="chips">
+          <button class="chip" type="button" data-w="沮丧">沮丧</button>
+          <button class="chip" type="button" data-w="空虚">空虚</button>
+          <button class="chip" type="button" data-w="羞耻">羞耻</button>
+          <button class="chip" type="button" data-w="无力">无力</button>
+          <button class="chip" type="button" data-w="孤独">孤独</button>
+          <button class="chip" type="button" data-w="麻木">麻木</button>
+          <button class="chip" type="button" data-w="失望">失望</button>
+          <button class="chip" type="button" data-w="自责">自责</button>
+          <button class="chip" type="button" data-w="无助">无助</button>
+          <button class="chip" type="button" data-w="疲惫">疲惫</button>
+          <button class="chip" type="button" data-w="想放弃">想放弃</button>
+        </div>
+      </div>
+
+      <div class="group" data-color="#4fb286">
+        <div class="group-head">
+          <span class="dot" style="background:#4fb286"></span>
+          <span class="group-label">能量低 · 舒服</span>
+          <span class="group-hint">稳、松、暖</span>
+        </div>
+        <div class="chips">
+          <button class="chip" type="button" data-w="安心">安心</button>
+          <button class="chip" type="button" data-w="松弛">松弛</button>
+          <button class="chip" type="button" data-w="满足">满足</button>
+          <button class="chip" type="button" data-w="被理解">被理解</button>
+          <button class="chip" type="button" data-w="温柔">温柔</button>
+          <button class="chip" type="button" data-w="踏实">踏实</button>
+          <button class="chip" type="button" data-w="感激">感激</button>
+          <button class="chip" type="button" data-w="宁静">宁静</button>
+          <button class="chip" type="button" data-w="被接住">被接住</button>
+          <button class="chip" type="button" data-w="释然">释然</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="field">
+      <label>词盘里没有？自己写一个</label>
+      <div class="inline">
+        <input type="text" id="q-custom-input" placeholder="比如：说不出的堵">
+        <button class="ghost" type="button" id="q-add-word" style="flex:none">添加</button>
+      </div>
+      <div class="chips" id="custom-chips" style="margin-top:8px"></div>
+    </div>
+
+    <div class="field">
+      <label>因为什么？（一句话就够）</label>
+      <input type="text" id="q-trigger" placeholder="比如：开会时被打断">
+    </div>
+
+    <div class="field">
+      <label>身体哪里先有反应？</label>
+      <div class="chips" id="body-chips">
+        <button class="chip" type="button" data-b="胸口紧">胸口紧</button>
+        <button class="chip" type="button" data-b="胃沉">胃沉</button>
+        <button class="chip" type="button" data-b="肩颈硬">肩颈硬</button>
+        <button class="chip" type="button" data-b="喉咙堵">喉咙堵</button>
+        <button class="chip" type="button" data-b="手心出汗">手心出汗</button>
+        <button class="chip" type="button" data-b="发热">发热</button>
+        <button class="chip" type="button" data-b="发冷">发冷</button>
+        <button class="chip" type="button" data-b="头重">头重</button>
+        <button class="chip" type="button" data-b="呼吸浅">呼吸浅</button>
+        <button class="chip" type="button" data-b="身体很轻">身体很轻</button>
+      </div>
+    </div>
+
+    <button class="primary" id="q-save">记下来</button>
+    <div id="q-follow"></div>
+  </section>
+
+  <!-- ============ 深记 ============ -->
+  <section id="tab-deep">
+    <h2>发生了什么</h2>
+    <div class="field">
+      <textarea id="d-event" placeholder="只写事实：谁、在哪、说了什么"></textarea>
+    </div>
+
+    <h2>当时脑子里那句话</h2>
+    <div class="field">
+      <textarea id="d-thought" placeholder="「他根本不在乎我」——原话，别修饰"></textarea>
+    </div>
+
+    <h2>情绪</h2>
+    <div id="deep-groups"></div>
+
+    <div class="field">
+      <label>身体</label>
+      <div class="chips" id="body-chips-deep">
+        <button class="chip" type="button" data-b="胸口紧">胸口紧</button>
+        <button class="chip" type="button" data-b="胃沉">胃沉</button>
+        <button class="chip" type="button" data-b="肩颈硬">肩颈硬</button>
+        <button class="chip" type="button" data-b="喉咙堵">喉咙堵</button>
+        <button class="chip" type="button" data-b="手心出汗">手心出汗</button>
+        <button class="chip" type="button" data-b="发热">发热</button>
+        <button class="chip" type="button" data-b="发冷">发冷</button>
+        <button class="chip" type="button" data-b="头重">头重</button>
+        <button class="chip" type="button" data-b="呼吸浅">呼吸浅</button>
+        <button class="chip" type="button" data-b="身体很轻">身体很轻</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>当时想做什么？（不一定要做）</label>
+      <input type="text" id="d-urge" placeholder="比如：想摔门走人">
+    </div>
+
+    <div class="follow" id="d-follow">
+      <div class="q" id="d-q"></div>
+      <textarea id="d-a" placeholder="随便写，写不出来就跳过"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="ghost" id="d-reroll" style="flex:1">换一个</button>
+      </div>
+    </div>
+
+    <button class="primary" id="d-save" style="margin-top:16px">保存</button>
+  </section>
+
+  <!-- ============ 记录 ============ -->
+  <section id="tab-log">
+    <div class="stats">
+      <div class="stat"><b id="s-total">0</b><span>总条数</span></div>
+      <div class="stat"><b id="s-days">0</b><span>记过的天数</span></div>
+      <div class="stat"><b id="s-top">—</b><span>最常出现的词</span></div>
+    </div>
+
+    <h2>最近 14 天</h2>
+    <div class="bars" id="bars"></div>
+    <div class="bars-axis"><span>14 天前</span><span>今天</span></div>
+
+    <h2 style="display:flex;justify-content:space-between;align-items:center">
+      记录
+      <button class="ghost" id="recheck" style="font-size:12px;padding:7px 12px">翻条旧的</button>
+    </h2>
+    <div id="list"></div>
+
+    <div class="row" style="margin:18px 0 8px">
+      <button class="ghost" id="export-md" style="flex:1">复制成 Markdown</button>
+      <button class="ghost" id="export-json" style="flex:1">备份 JSON</button>
+    </div>
+    <div class="row">
+      <button class="ghost" id="import-json" style="flex:1">恢复 JSON</button>
+    </div>
+    <input type="file" id="file" accept=".json" style="display:none">
+  </section>
+</main>
+
+<nav>
+  <button data-tab="quick" class="on"><span class="ico">✎</span>快记</button>
+  <button data-tab="deep"><span class="ico">◎</span>深记</button>
+  <button data-tab="log"><span class="ico">▤</span>记录</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY = "mj.v1";
+  var data = { entries: [] };
+
+  var QUESTIONS = [
+    "如果这句话是你最好的朋友说的，你会怎么回他？",
+    "这个情绪想让你做什么？真做了，三天后会怎样？",
+    "这件事里，哪部分是事实，哪部分是你的解读？",
+    "这个情绪在保护你什么？",
+    "比「难受」更准确的说法是什么？给它起个更准的名字。",
+    "你希望对方当时说什么？把那句话对自己说一遍。",
+    "十年前遇到类似的事你会怎么处理？现在的你变了吗？",
+    "如果这件事的严重程度是 1–10 分，一周后还会是几分？",
+    "你身体哪个部位最先有反应？它在提醒你什么？",
+    "如果现在必须做一件 5 分钟内能完成、让自己好一点的事，是什么？",
+    "这个情绪出现之前，你在期待什么？",
+    "有没有一种可能，你其实不是在气这件事？"
+  ];
+
+  function $(s, r){ return (r || document).querySelector(s); }
+  function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function el(tag, cls, text){
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function pad(n){ return n < 10 ? "0" + n : "" + n; }
+  function fmt(ts){
+    var d = new Date(ts);
+    return (d.getMonth()+1) + "月" + d.getDate() + "日 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function dayKey(ts){
+    var d = new Date(ts);
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) data = JSON.parse(raw) || { entries: [] };
+    } catch(e){ data = { entries: [] }; }
+    if (!data.entries) data.entries = [];
+  }
+  function persist(){
+    try { localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch(e){ alert("保存失败，可能是浏览器隐私模式。"); }
+  }
+
+  /* ---------- 通用：绑定词盘 ---------- */
+  function bindWords(host, sel, limit, onChange){
+    $$(".chip[data-w]", host).forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var w = btn.getAttribute("data-w");
+        var grp = btn.parentNode.parentNode;
+        var color = grp.getAttribute("data-color") || "#4f8cff";
+        if (sel.has(w)) {
+          sel["delete"](w);
+          btn.classList.remove("sel");
+          btn.style.background = "";
+          btn.style.color = "";
+        } else {
+          if (sel.size >= limit) { alert("最多选 " + limit + " 个，先挑最准的。"); return; }
+          sel.add(w);
+          btn.classList.add("sel");
+          btn.style.background = color;
+        }
+        if (onChange) onChange();
+      });
+    });
+  }
+
+  function bindBody(host, sel, onChange){
+    $$(".chip[data-b]", host).forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var w = btn.getAttribute("data-b");
+        if (sel.has(w)) {
+          sel["delete"](w);
+          btn.classList.remove("sel");
+          btn.style.background = "";
+        } else {
+          sel.add(w);
+          btn.classList.add("sel");
+          btn.style.background = "#3d475c";
+        }
+        if (onChange) onChange();
+      });
+    });
+  }
+
+  function resetChips(host){
+    $$(".chip.sel", host).forEach(function(b){
+      b.classList.remove("sel");
+      b.style.background = "";
+      b.style.color = "";
+    });
+  }
+
+  /* ---------- 快记 ---------- */
+  var qSel = new Set(), qBody = new Set(), qCustom = new Set();
+  var qHost = $("#quick-groups");
+
+  bindWords(qHost, qSel, 5, updateQuickBtn);
+  bindBody($("#body-chips"), qBody, updateQuickBtn);
+
+  function renderCustom(){
+    var host = $("#custom-chips");
+    host.innerHTML = "";
+    qCustom.forEach(function(w){
+      var b = el("button", "chip sel", w);
+      b.type = "button";
+      b.style.background = "#3d475c";
+      b.addEventListener("click", function(){
+        qCustom["delete"](w);
+        renderCustom();
+        updateQuickBtn();
+      });
+      host.appendChild(b);
+    });
+  }
+
+  function addCustom(){
+    var inp = $("#q-custom-input");
+    var v = inp.value.trim();
+    if (!v) return;
+    qCustom.add(v);
+    inp.value = "";
+    renderCustom();
+    updateQuickBtn();
+  }
+  $("#q-add-word").addEventListener("click", addCustom);
+  $("#q-custom-input").addEventListener("keydown", function(e){
+    if (e.key === "Enter") { e.preventDefault(); addCustom(); }
+  });
+
+  function totalSel(){ return qSel.size + qCustom.size; }
+
+  function updateQuickBtn(){
+    $("#q-save").disabled = totalSel() === 0;
+  }
+  updateQuickBtn();
+
+  $("#q-save").addEventListener("click", function(){
+    if (totalSel() === 0) return;
+    var e = {
+      mode: "quick",
+      words: Array.from(qSel).concat(Array.from(qCustom)),
+      trigger: $("#q-trigger").value.trim(),
+      body: Array.from(qBody),
+      event: "", thought: "", urge: "", q: "", a: "", recheck: ""
+    };
+    saveEntry(e);
+
+    qSel.clear(); qCustom.clear(); qBody.clear();
+    resetChips(qHost);
+    resetChips($("#body-chips"));
+    renderCustom();
+    $("#q-trigger").value = "";
+    updateQuickBtn();
+
+    showFollowUp(e);
+  });
+
+  function showFollowUp(entry){
+    var host = $("#q-follow");
+    host.innerHTML = "";
+    var box = el("div", "follow");
+    var q = el("div", "q", pick(QUESTIONS));
+    box.appendChild(q);
+
+    var ta = el("textarea");
+    ta.placeholder = "写两句，或者直接跳过";
+    box.appendChild(ta);
+
+    var row = el("div", "row");
+    row.style.marginTop = "10px";
+
+    var ok = el("button", "ghost", "存进这条");
+    ok.style.flex = "1";
+    ok.addEventListener("click", function(){
+      entry.q = q.textContent;
+      entry.a = ta.value.trim();
+      persist();
+      host.innerHTML = "";
+      renderLog();
+      renderStats();
+    });
+
+    var skip = el("button", "ghost", "跳过");
+    skip.style.flex = "1";
+    skip.addEventListener("click", function(){ host.innerHTML = ""; });
+
+    row.appendChild(skip);
+    row.appendChild(ok);
+    box.appendChild(row);
+    host.appendChild(box);
+  }
+
+  /* ---------- 深记 ---------- */
+  var dSel = new Set(), dBody = new Set();
+  var dHost = $("#deep-groups");
+
+  // 把快记的词盘复制过来（深记没有脚本就没意义，所以这里用脚本复制可以接受）
+  dHost.innerHTML = qHost.innerHTML;
+  bindWords(dHost, dSel, 6, null);
+  bindBody($("#body-chips-deep"), dBody, null);
+
+  var dQ = pick(QUESTIONS);
+  function paintDeepQ(){ $("#d-q").textContent = dQ; }
+  paintDeepQ();
+  $("#d-reroll").addEventListener("click", function(){
+    dQ = pick(QUESTIONS);
+    paintDeepQ();
+  });
+
+  $("#d-save").addEventListener("click", function(){
+    var ev = $("#d-event").value.trim();
+    var th = $("#d-thought").value.trim();
+    if (!ev && !th && dSel.size === 0) { alert("至少写点什么再保存。"); return; }
+    var e = {
+      mode: "deep",
+      words: Array.from(dSel),
+      trigger: "",
+      body: Array.from(dBody),
+      event: ev,
+      thought: th,
+      urge: $("#d-urge").value.trim(),
+      q: dQ,
+      a: $("#d-a").value.trim(),
+      recheck: ""
+    };
+    saveEntry(e);
+
+    $("#d-event").value = ""; $("#d-thought").value = "";
+    $("#d-urge").value = ""; $("#d-a").value = "";
+    dSel.clear(); dBody.clear();
+    resetChips(dHost);
+    resetChips($("#body-chips-deep"));
+    dQ = pick(QUESTIONS); paintDeepQ();
+
+    switchTab("log");
+  });
+
+  /* ---------- 存储 ---------- */
+  function saveEntry(e){
+    e.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    e.ts = Date.now();
+    data.entries.unshift(e);
+    persist();
+    renderStats();
+    renderLog();
+  }
+
+  /* ---------- 列表 ---------- */
+  function renderLog(){
+    var host = $("#list");
+    host.innerHTML = "";
+    if (!data.entries.length) {
+      host.appendChild(el("div", "empty", "还没有记录。回「快记」写第一条。"));
+      return;
+    }
+    data.entries.forEach(function(e){
+      var card = el("div", "entry");
+
+      var top = el("div", "top");
+      var words = el("div", "words");
+      (e.words || []).forEach(function(w){ words.appendChild(el("span", "word", w)); });
+      if (!(e.words || []).length) words.appendChild(el("span", "word", "未标情绪"));
+      top.appendChild(words);
+      top.appendChild(el("time", null, fmt(e.ts)));
+      card.appendChild(top);
+
+      var lines = [];
+      if (e.trigger) lines.push("触发：" + e.trigger);
+      if (e.event) lines.push("经过：" + e.event);
+      if (e.thought) lines.push("想法：" + e.thought);
+      if (e.urge) lines.push("冲动：" + e.urge);
+      if (e.body && e.body.length) lines.push("身体：" + e.body.join("、"));
+      if (e.q && e.a) lines.push("追问：" + e.q + "\n回答：" + e.a);
+      if (e.recheck) lines.push("回看：" + e.recheck);
+      if (lines.length) card.appendChild(el("div", "body-txt", lines.join("\n")));
+
+      var del = el("button", "del", "删除");
+      del.addEventListener("click", function(){
+        if (!confirm("删掉这条？")) return;
+        data.entries = data.entries.filter(function(x){ return x.id !== e.id; });
+        persist(); renderLog(); renderStats();
+      });
+      card.appendChild(del);
+
+      host.appendChild(card);
+    });
+  }
+
+  /* ---------- 统计 ---------- */
+  function renderStats(){
+    var n = data.entries.length;
+    $("#count").textContent = n + " 条";
+    $("#s-total").textContent = n;
+
+    var days = {};
+    data.entries.forEach(function(e){ days[dayKey(e.ts)] = true; });
+    $("#s-days").textContent = Object.keys(days).length;
+
+    var freq = {};
+    data.entries.forEach(function(e){
+      (e.words || []).forEach(function(w){ freq[w] = (freq[w] || 0) + 1; });
+    });
+    var sorted = Object.keys(freq).sort(function(a, b){ return freq[b] - freq[a]; });
+    $("#s-top").textContent = sorted.length ? sorted[0] : "—";
+
+    var bars = $("#bars");
+    bars.innerHTML = "";
+    var counts = [];
+    for (var i = 13; i >= 0; i--) {
+      var d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - i);
+      var k = dayKey(d.getTime());
+      var c = 0;
+      data.entries.forEach(function(e){ if (dayKey(e.ts) === k) c++; });
+      counts.push(c);
+    }
+    var max = Math.max.apply(null, counts.concat([1]));
+    counts.forEach(function(c){
+      var b = el("div", "bar");
+      b.style.height = Math.max(2, Math.round(c / max * 64)) + "px";
+      b.title = c + " 条";
+      bars.appendChild(b);
+    });
+  }
+
+  /* ---------- 翻旧账 ---------- */
+  $("#recheck").addEventListener("click", function(){
+    if (data.entries.length < 3) { alert("先多记几条再来翻。"); return; }
+    var e = pick(data.entries);
+    var txt = fmt(e.ts) + "\n\n情绪：" + ((e.words || []).join("、") || "—");
+    if (e.trigger) txt += "\n触发：" + e.trigger;
+    if (e.event) txt += "\n经过：" + e.event;
+    if (e.thought) txt += "\n想法：" + e.thought;
+    if (e.q && e.a) txt += "\n当时追问：" + e.q + "\n当时回答：" + e.a;
+    txt += "\n\n—— 现在再看，当时的想法还成立吗？";
+    var note = prompt(txt + "\n\n（在这里写一句现在的看法，可留空）", e.recheck || "");
+    if (note === null) return;
+    e.recheck = note.trim();
+    persist(); renderLog();
+  });
+
+  /* ---------- 导出 ---------- */
+  $("#export-md").addEventListener("click", function(){
+    if (!data.entries.length) { alert("还没有记录。"); return; }
+    var out = ["# 心情记录", "", "共 " + data.entries.length + " 条", ""];
+    data.entries.slice().reverse().forEach(function(e){
+      out.push("## " + fmt(e.ts));
+      if ((e.words || []).length) out.push("- 情绪：" + e.words.join("、"));
+      if (e.trigger) out.push("- 触发：" + e.trigger);
+      if (e.event) out.push("- 经过：" + e.event);
+      if (e.thought) out.push("- 想法：" + e.thought);
+      if (e.urge) out.push("- 冲动：" + e.urge);
+      if (e.body && e.body.length) out.push("- 身体：" + e.body.join("、"));
+      if (e.q && e.a) { out.push("- 追问：" + e.q); out.push("- 回答：" + e.a); }
+      if (e.recheck) out.push("- 回看：" + e.recheck);
+      out.push("");
+    });
+    copyText(out.join("\n"));
+  });
+
+  function copyText(text){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){
+        alert("已复制。粘到微信「文件传输助手」发给自己，再丢给 DSH 分析。");
+      }, function(){ fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); alert("已复制。"); }
+    catch(err){ alert("复制失败，请手动选择文本。"); }
+    document.body.removeChild(ta);
+  }
+
+  $("#export-json").addEventListener("click", function(){
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "mind-journal-" + dayKey(Date.now()) + ".json";
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  $("#import-json").addEventListener("click", function(){ $("#file").click(); });
+  $("#file").addEventListener("change", function(ev){
+    var f = ev.target.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try {
+        var incoming = JSON.parse(r.result);
+        if (!incoming.entries) throw new Error("格式不对");
+        var ids = {};
+        data.entries.forEach(function(e){ ids[e.id] = true; });
+        var added = 0;
+        incoming.entries.forEach(function(e){
+          if (!ids[e.id]) { data.entries.push(e); added++; }
+        });
+        data.entries.sort(function(a, b){ return b.ts - a.ts; });
+        persist(); renderLog(); renderStats();
+        alert("合并完成，新增 " + added + " 条。");
+      } catch(err) {
+        alert("读取失败：" + err.message);
+      }
+      ev.target.value = "";
+    };
+    r.readAsText(f);
+  });
+
+  /* ---------- Tab ---------- */
+  function switchTab(name){
+    $$("main section").forEach(function(s){
+      s.classList.toggle("on", s.id === "tab-" + name);
+    });
+    $$("nav button").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-tab") === name);
+    });
+    if (name === "log") { renderLog(); renderStats(); }
+    window.scrollTo(0, 0);
+  }
+  $$("nav button").forEach(function(b){
+    b.addEventListener("click", function(){ switchTab(b.getAttribute("data-tab")); });
+  });
+
+  /* ---------- 启动 ---------- */
+  load();
+  renderLog();
+  renderStats();
+})();
+</script>
+</body>
+</html>
