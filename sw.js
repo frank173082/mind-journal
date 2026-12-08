@@ -1,8 +1,9 @@
 /* 心情记事 Service Worker：让页面在断网时也能打开 */
-const CACHE = "mj-v1";
+const CACHE = "mj-v2";
 const ASSETS = [
   "./",
   "./index.html",
+  "./emotions.html",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"
